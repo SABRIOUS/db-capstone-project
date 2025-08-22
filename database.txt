@@ -1,0 +1,136 @@
+SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0;
+SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0;
+SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION';
+
+-- -----------------------------------------------------
+-- Schema lamouna
+-- -----------------------------------------------------
+CREATE SCHEMA IF NOT EXISTS `lamouna` DEFAULT CHARACTER SET utf8;
+USE `lamouna`;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`customer`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`customer` (
+  `customerid` INT NOT NULL AUTO_INCREMENT,
+  `firstname` VARCHAR(45) NOT NULL,
+  `lastname` VARCHAR(45) NOT NULL,
+  `email` VARCHAR(100) NOT NULL,
+  `adress` VARCHAR(100) NOT NULL,
+  PRIMARY KEY (`customerid`),
+  UNIQUE INDEX `email_UNIQUE` (`email` ASC) VISIBLE
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`staff`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`staff` (
+  `staffid` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(45) NOT NULL,
+  `role` VARCHAR(45) NOT NULL,
+  `salary` DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (`staffid`)
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`booking`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`booking` (
+  `bookingid` INT NOT NULL AUTO_INCREMENT,
+  `customerid` INT NOT NULL,
+  `booking_date` DATETIME NOT NULL,  -- ✅ تغيير الاسم والنوع
+  `tableno` INT NOT NULL,
+  `special_request` VARCHAR(45) NULL,  -- ✅ إصلاح المساحة
+  PRIMARY KEY (`bookingid`),
+  INDEX `fk_booking_customer_idx` (`customerid` ASC) VISIBLE,
+  CONSTRAINT `fk_booking_customer`
+    FOREIGN KEY (`customerid`)
+    REFERENCES `lamouna`.`customer` (`customerid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`orders`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`orders` (
+  `orderid` INT NOT NULL AUTO_INCREMENT,
+  `customerid` INT NOT NULL,
+  `staffid` INT NOT NULL,
+  `bookingid` INT NULL,  -- ✅ تغيير إلى NULL
+  `orderdate` DATETIME NOT NULL,  -- ✅ تغيير إلى DATETIME
+  `totalamount` DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (`orderid`),
+  INDEX `fk_orders_customer_idx` (`customerid` ASC) VISIBLE,
+  INDEX `fk_orders_staff_idx` (`staffid` ASC) VISIBLE,
+  INDEX `fk_orders_booking_idx` (`bookingid` ASC) VISIBLE,
+  CONSTRAINT `fk_orders_customer`
+    FOREIGN KEY (`customerid`)
+    REFERENCES `lamouna`.`customer` (`customerid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_orders_staff`
+    FOREIGN KEY (`staffid`)
+    REFERENCES `lamouna`.`staff` (`staffid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_orders_booking`
+    FOREIGN KEY (`bookingid`)
+    REFERENCES `lamouna`.`booking` (`bookingid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`menu`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`menu` (
+  `menuitemid` INT NOT NULL AUTO_INCREMENT,
+  `itemname` VARCHAR(45) NOT NULL,
+  `price` DECIMAL(10,2) NOT NULL,
+  `category` VARCHAR(45) NOT NULL,
+  PRIMARY KEY (`menuitemid`)
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`order_details`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`order_details` (
+  `orderid` INT NOT NULL,
+  `menuitemid` INT NOT NULL,
+  `quantity` INT NOT NULL,
+  `price` DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (`orderid`, `menuitemid`),
+  INDEX `fk_order_details_menu_idx` (`menuitemid` ASC) VISIBLE,
+  CONSTRAINT `fk_order_details_orders`
+    FOREIGN KEY (`orderid`)
+    REFERENCES `lamouna`.`orders` (`orderid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  CONSTRAINT `fk_order_details_menu`
+    FOREIGN KEY (`menuitemid`)
+    REFERENCES `lamouna`.`menu` (`menuitemid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+-- -----------------------------------------------------
+-- Table `lamouna`.`order_delivery_status`  -- ✅ تغيير اسم الجدول
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `lamouna`.`order_delivery_status` (
+  `statusid` INT NOT NULL AUTO_INCREMENT,
+  `orderid` INT NOT NULL,
+  `status` VARCHAR(45) NOT NULL,
+  `status_date` DATETIME NOT NULL,  -- ✅ تغيير الاسم والنوع
+  PRIMARY KEY (`statusid`),
+  INDEX `fk_status_orders_idx` (`orderid` ASC) VISIBLE,
+  CONSTRAINT `fk_status_orders`
+    FOREIGN KEY (`orderid`)
+    REFERENCES `lamouna`.`orders` (`orderid`)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+) ENGINE = InnoDB;
+
+SET SQL_MODE=@OLD_SQL_MODE;
+SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
+SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS;
